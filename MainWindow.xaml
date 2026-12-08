@@ -1,0 +1,287 @@
+<Window x:Class="DynamicIsland.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dynamic Island" Width="760" Height="320" Top="0"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" Foreground="White">
+  <!-- Transparent pixels are click-through, so only the island itself catches the mouse.
+       No acrylic blur: Windows applies it to the whole window rectangle, ignoring rounded shapes. -->
+  <Grid>
+    <!-- Shadow lives on a sibling so the island's text stays crisp -->
+    <Border Width="{Binding ActualWidth, ElementName=Island}" Height="{Binding ActualHeight, ElementName=Island}"
+            CornerRadius="{Binding CornerRadius, ElementName=Island}" Background="Black"
+            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" IsHitTestVisible="False">
+      <Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.5"/></Border.Effect>
+    </Border>
+
+    <Border x:Name="Island" Width="220" Height="36" CornerRadius="18"
+            Background="#F50E0E12" BorderBrush="#1FFFFFFF" BorderThickness="1"
+            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" ClipToBounds="True"
+            MouseEnter="Island_MouseEnter" MouseLeave="Island_MouseLeave">
+      <Border.ContextMenu>
+        <ContextMenu>
+          <MenuItem x:Name="StartupItem" Header="Iniciar con Windows" IsCheckable="True" Click="Startup_Click"/>
+          <Separator/>
+          <MenuItem Header="Salir" Click="Exit_Click"/>
+        </ContextMenu>
+      </Border.ContextMenu>
+      <Grid>
+        <!-- Frosted backdrop: a blurred snapshot of what is behind the island, taken each time it expands.
+             The image matches the window (+40 DIP left/right/bottom so the blur has no faded edges),
+             so it lines up with the real screen whatever size the island has. -->
+        <Grid x:Name="BlurLayer" Visibility="Collapsed" IsHitTestVisible="False">
+          <Image x:Name="Backdrop" Width="840" Height="360" Stretch="Fill"
+                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-9,0,0">
+            <Image.Effect><BlurEffect Radius="40" KernelType="Gaussian" RenderingBias="Performance"/></Image.Effect>
+          </Image>
+          <Border Background="#A80E0E12"/>
+        </Grid>
+
+        <!-- ============ PILL (collapsed) ============ -->
+        <Grid x:Name="PillView" Width="218" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top">
+          <Grid Margin="8,0,14,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Border x:Name="PillArt" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource MArt}" Visibility="Collapsed"/>
+            <TextBlock x:Name="PillTitle" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Opacity="0.85" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="PillClock" Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </Grid>
+        </Grid>
+
+        <!-- ============ HOME (hover) ============ -->
+        <Grid x:Name="HomeView" Width="718" Height="194" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed">
+          <Grid Margin="14">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="180"/><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="130"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Music -->
+            <Button Style="{StaticResource Tile}" Click="OpenMusic" Margin="0,0,8,0">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Border Width="44" Height="44" CornerRadius="10" Background="{DynamicResource MArt}"/>
+                  <StackPanel Width="98" Margin="10,3,0,0">
+                    <TextBlock Text="{DynamicResource MTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{DynamicResource MArtist}" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+                  <Button Style="{StaticResource Icon}" Background="Transparent" Content="&#xE892;" Click="Prev_Click"/>
+                  <Button Style="{StaticResource Icon}" Content="{DynamicResource MPlay}" Click="PlayPause_Click" Margin="6,0"/>
+                  <Button Style="{StaticResource Icon}" Background="Transparent" Content="&#xE893;" Click="Next_Click"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+
+            <!-- Date -->
+            <Button Grid.Column="1" Style="{StaticResource Tile}" Click="OpenCalendar" Margin="0,0,8,0">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="TileWeekday" Foreground="#FFFF6B6B" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="TileDay" FontSize="38" FontWeight="Light" HorizontalAlignment="Center" Margin="0,-4"/>
+                <TextBlock x:Name="TileMonth" Style="{StaticResource Label}" HorizontalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+
+            <!-- Clipboard -->
+            <Border Grid.Column="2" Background="#14FFFFFF" CornerRadius="16" Padding="8" Margin="0,0,8,0">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Margin="6,0,0,4">
+                  <Run FontFamily="{StaticResource Icons}" Text="&#xE77F;"/> Portapapeles
+                </TextBlock>
+                <Grid>
+                  <TextBlock x:Name="ClipEmpty" Text="Copia algo…" Style="{StaticResource Label}" Margin="6,0"/>
+                  <ItemsControl x:Name="ClipList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Style="{StaticResource Flat}" Click="Clip_Click" Tag="{Binding Text}" ToolTip="Copiar de nuevo">
+                          <TextBlock Text="{Binding Line}" TextTrimming="CharacterEllipsis"/>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Grid>
+              </DockPanel>
+            </Border>
+
+            <!-- CPU / RAM -->
+            <Button Grid.Column="3" Style="{StaticResource Tile}" Click="OpenMonitor">
+              <StackPanel VerticalAlignment="Center">
+                <DockPanel>
+                  <TextBlock Text="CPU" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="TileCpu" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                </DockPanel>
+                <Border Height="4" CornerRadius="2" Background="#22FFFFFF" Margin="0,5,0,14">
+                  <Border x:Name="TileCpuBar" CornerRadius="2" Background="{StaticResource Accent}" RenderTransformOrigin="0,0.5">
+                    <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
+                  </Border>
+                </Border>
+                <DockPanel>
+                  <TextBlock Text="RAM" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="TileRam" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                </DockPanel>
+                <Border Height="4" CornerRadius="2" Background="#22FFFFFF" Margin="0,5,0,0">
+                  <Border x:Name="TileRamBar" CornerRadius="2" Background="#FF34D399" RenderTransformOrigin="0,0.5">
+                    <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
+                  </Border>
+                </Border>
+              </StackPanel>
+            </Button>
+
+            <!-- Quick tools + clock -->
+            <Grid Grid.Row="1" Grid.ColumnSpan="4" Margin="0,10,0,0">
+              <StackPanel Orientation="Horizontal">
+                <StackPanel.Resources>
+                  <Style TargetType="Button" BasedOn="{StaticResource Icon}">
+                    <Setter Property="Margin" Value="0,0,6,0"/>
+                    <EventSetter Event="Click" Handler="Tool_Click"/>
+                  </Style>
+                </StackPanel.Resources>
+                <Button Content="&#xE722;" Tag="ms-screenclip:" ToolTip="Captura de pantalla"/>
+                <Button Content="&#xE8EF;" Tag="calc" ToolTip="Calculadora"/>
+                <Button Content="&#xE8B7;" Tag="explorer" ToolTip="Explorador"/>
+                <Button Content="&#xE70F;" Tag="notepad" ToolTip="Bloc de notas"/>
+                <Button Content="&#xE9D9;" Tag="taskmgr" ToolTip="Administrador de tareas"/>
+                <Button Content="&#xE713;" Tag="ms-settings:" ToolTip="Configuración"/>
+                <Button Content="&#xE72E;" Tag="lock" ToolTip="Bloquear"/>
+              </StackPanel>
+              <TextBlock x:Name="HomeClock" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="22" FontWeight="SemiBold" Margin="0,0,4,0"/>
+            </Grid>
+          </Grid>
+        </Grid>
+
+        <!-- ============ MUSIC ============ -->
+        <Grid x:Name="MusicView" Width="718" Height="194" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed">
+          <Grid Margin="16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="230"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <!-- Lyrics: synced lines light up and scroll; plain lyrics scroll with the wheel -->
+            <Border Grid.Column="2" Margin="16,0,0,0" Background="#10FFFFFF" CornerRadius="14">
+              <Grid>
+                <ScrollViewer x:Name="LyricsScroll" VerticalScrollBarVisibility="Hidden" Padding="12,6">
+                  <StackPanel x:Name="LyricsPanel"/>
+                </ScrollViewer>
+                <TextBlock x:Name="LyricsStatus" Style="{StaticResource Label}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <Border Width="160" Height="160" CornerRadius="18" Background="{DynamicResource MArt}"/>
+            <Grid Grid.Column="1" Margin="18,0,0,0">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Icon}" Width="26" Height="26" FontSize="11" Background="Transparent" Content="&#xE72B;" Click="Back_Click"/>
+                <TextBlock Text="Música" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+              </StackPanel>
+              <TextBlock Grid.Row="1" Text="{DynamicResource MTitle}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+              <TextBlock Grid.Row="2" Text="{DynamicResource MArtist}" Style="{StaticResource Label}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+              <Grid Grid.Row="4">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="PosText" Style="{StaticResource Label}"/>
+                <Border Grid.Column="1" Height="4" CornerRadius="2" Background="#22FFFFFF" Margin="8,0">
+                  <Border x:Name="PosBar" CornerRadius="2" Background="White" RenderTransformOrigin="0,0.5">
+                    <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
+                  </Border>
+                </Border>
+                <TextBlock x:Name="EndText" Grid.Column="2" Style="{StaticResource Label}"/>
+              </Grid>
+              <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <Button Style="{StaticResource Icon}" Background="Transparent" FontSize="16" Content="&#xE892;" Click="Prev_Click"/>
+                <Button Style="{StaticResource Icon}" Width="44" Height="44" FontSize="18" Background="White" Foreground="Black"
+                        Content="{DynamicResource MPlay}" Click="PlayPause_Click" Margin="14,0"/>
+                <Button Style="{StaticResource Icon}" Background="Transparent" FontSize="16" Content="&#xE893;" Click="Next_Click"/>
+              </StackPanel>
+            </Grid>
+          </Grid>
+        </Grid>
+
+        <!-- ============ CALENDAR ============ -->
+        <Grid x:Name="CalendarView" Width="718" Height="268" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed">
+          <Grid Margin="16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Icon}" Width="26" Height="26" FontSize="11" Background="Transparent" Content="&#xE72B;" Click="Back_Click"/>
+                <TextBlock Text="Calendario" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+              </StackPanel>
+              <TextBlock x:Name="CalBigDay" FontSize="76" FontWeight="Light" Margin="0,10,0,-10"/>
+              <TextBlock x:Name="CalWeekday" FontSize="20" FontWeight="SemiBold" Foreground="#FFFF6B6B"/>
+              <TextBlock x:Name="CalMonthYear" Style="{StaticResource Label}" FontSize="13"/>
+            </StackPanel>
+            <DockPanel Grid.Column="1">
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Width="26" Height="26" FontSize="10" Content="&#xE76C;" Click="CalNext_Click"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Width="26" Height="26" FontSize="10" Content="&#xE76B;" Click="CalPrev_Click" Margin="0,0,6,0"/>
+                <TextBlock x:Name="CalTitle" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
+              </DockPanel>
+              <UniformGrid x:Name="CalDayNames" DockPanel.Dock="Top" Columns="7" Rows="1" Margin="0,0,0,4"/>
+              <UniformGrid x:Name="CalDays" Columns="7" Rows="6"/>
+            </DockPanel>
+          </Grid>
+        </Grid>
+
+        <!-- ============ SYSTEM MONITOR ============ -->
+        <Grid x:Name="MonitorView" Width="718" Height="218" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed">
+          <DockPanel Margin="16">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+              <Button Style="{StaticResource Icon}" Width="26" Height="26" FontSize="11" Background="Transparent" Content="&#xE72B;" Click="Back_Click"/>
+              <TextBlock Text="Monitor del sistema" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+            </StackPanel>
+            <UniformGrid Columns="4">
+              <UniformGrid.Resources>
+                <Style TargetType="Border">
+                  <Setter Property="Background" Value="#14FFFFFF"/>
+                  <Setter Property="CornerRadius" Value="16"/>
+                  <Setter Property="Padding" Value="12,10"/>
+                  <Setter Property="Margin" Value="0,0,8,0"/>
+                </Style>
+                <Style TargetType="Polyline">
+                  <Setter Property="Width" Value="140"/>
+                  <Setter Property="Height" Value="40"/>
+                  <Setter Property="Margin" Value="0,6,0,0"/>
+                  <Setter Property="StrokeThickness" Value="1.6"/>
+                  <Setter Property="StrokeLineJoin" Value="Round"/>
+                  <Setter Property="HorizontalAlignment" Value="Left"/>
+                </Style>
+              </UniformGrid.Resources>
+              <Border>
+                <StackPanel>
+                  <TextBlock Text="CPU" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="MonCpu" FontSize="24" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="MonCpuSub" Style="{StaticResource Label}"/>
+                  <Polyline x:Name="CpuLine" Stroke="{StaticResource Accent}"/>
+                </StackPanel>
+              </Border>
+              <Border>
+                <StackPanel>
+                  <TextBlock Text="Memoria" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="MonRam" FontSize="24" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="MonRamSub" Style="{StaticResource Label}"/>
+                  <Polyline x:Name="RamLine" Stroke="#FF34D399"/>
+                </StackPanel>
+              </Border>
+              <Border>
+                <StackPanel>
+                  <TextBlock Text="Red" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="MonDown" FontSize="22" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="MonUp" Style="{StaticResource Label}"/>
+                  <Polyline x:Name="NetLine" Stroke="#FFFBBF24"/>
+                </StackPanel>
+              </Border>
+              <Border Margin="0">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="Más memoria" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                  <StackPanel x:Name="ProcPanel"/>
+                </DockPanel>
+              </Border>
+            </UniformGrid>
+          </DockPanel>
+        </Grid>
+
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

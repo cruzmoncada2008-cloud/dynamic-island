@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+# Third-party reference video, not ours to redistribute
+referencias/
