@@ -164,7 +164,6 @@
                 <Button Content="&#xE722;" Tag="ms-screenclip:" ToolTip="Captura de pantalla"/>
                 <Button Content="&#xE8EF;" Tag="calc" ToolTip="Calculadora"/>
                 <Button Content="&#xE8B7;" Tag="explorer" ToolTip="Explorador"/>
-                <Button Content="&#xE70F;" Tag="notepad" ToolTip="Bloc de notas"/>
                 <Button Content="&#xE9D9;" Tag="taskmgr" ToolTip="Administrador de tareas"/>
                 <Button Content="&#xE713;" Tag="ms-settings:" ToolTip="Configuración"/>
                 <Button Content="&#xE72E;" Tag="lock" ToolTip="Bloquear"/>
