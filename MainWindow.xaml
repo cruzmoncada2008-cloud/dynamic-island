@@ -140,6 +140,7 @@
                     <EventSetter Event="Click" Handler="Tool_Click"/>
                   </Style>
                 </StackPanel.Resources>
+                <Button Content="&#xE8D6;" Tag="spotify:" ToolTip="Spotify" Foreground="#FF1DB954"/>
                 <Button Content="&#xE722;" Tag="ms-screenclip:" ToolTip="Captura de pantalla"/>
                 <Button Content="&#xE8EF;" Tag="calc" ToolTip="Calculadora"/>
                 <Button Content="&#xE8B7;" Tag="explorer" ToolTip="Explorador"/>
