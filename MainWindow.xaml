@@ -151,6 +151,16 @@
                     </Canvas>
                   </Viewbox>
                 </Button>
+                <!-- Web links open in your default browser -->
+                <Button Tag="https://www.youtube.com" ToolTip="YouTube">
+                  <!-- YouTube logo: red rounded rectangle + white play triangle -->
+                  <Viewbox Width="20" Height="20">
+                    <Canvas Width="24" Height="24">
+                      <Rectangle Canvas.Top="4.5" Width="24" Height="15" RadiusX="4.5" RadiusY="4.5" Fill="#FFFF0033"/>
+                      <Path Data="M9.6,8.4 L15.8,12 L9.6,15.6 Z" Fill="White"/>
+                    </Canvas>
+                  </Viewbox>
+                </Button>
                 <Button Content="&#xE722;" Tag="ms-screenclip:" ToolTip="Captura de pantalla"/>
                 <Button Content="&#xE8EF;" Tag="calc" ToolTip="Calculadora"/>
                 <Button Content="&#xE8B7;" Tag="explorer" ToolTip="Explorador"/>
