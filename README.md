@@ -5,7 +5,7 @@ Una píldora arriba en el centro de la pantalla que se expande al pasar el mouse
 - **Música**: controla lo que suena en Windows (Spotify, navegador, etc.), con carátula, progreso y letra sincronizada de [LRCLIB](https://lrclib.net).
 - **Calendario**: vista del mes.
 - **Monitor del sistema**: CPU, RAM, red y las apps que más memoria usan.
-- **Herramientas rápidas**: historial del portapapeles, Spotify, YouTube, captura de pantalla, calculadora, explorador, administrador de tareas, configuración y bloquear.
+- **Herramientas rápidas**: historial del portapapeles, Spotify, YouTube, Claude, captura de pantalla, calculadora, explorador, administrador de tareas, configuración y bloquear.
 - Fondo con desenfoque de lo que hay detrás.
 
 ## Uso
